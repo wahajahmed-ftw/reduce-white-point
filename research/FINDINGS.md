@@ -64,7 +64,7 @@ Observed in the macOS 27.2.1 shared cache:
   matrix. Missing → `reset_ax_adjustments` (identity, scale 1).
 - `kSLSAccessibilityAdjustmentScale`: number, read as float, **default 1.0**.
 - `kSLSAccessibilityAdjustmentOptions`: number, default 1.
-- `kSLSAccessibilityAdjustmentTargetDisplay`: display ID. If it's missing, every display is used.
+- `kSLSAccessibilityTargetDisplay`: display ID. If it's missing, every display is used.
 - Then `apply_ax_matrix(display, matrix, scale)` → `WS::Displays::SLCADisplay::set_accessibility_matrix`
   → `setAccessibilityColorMatrix:scale:` on the display and its mirrors, then a display redraw.
 - No entitlement check is made before this. A normal user process gets `kCGErrorSuccess` (0).
