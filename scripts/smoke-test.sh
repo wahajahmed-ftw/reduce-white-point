@@ -1,7 +1,4 @@
 #!/bin/zsh
-# Launches the built app and checks it end to end through its log: it starts, applies Apple's scale when
-# the CLI changes the setting, refuses a second copy, and restores the screen on SIGTERM.
-# Briefly dims the screen. Usage: scripts/build-app.sh && scripts/smoke-test.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
 app=build/WhitePoint.app
@@ -14,7 +11,7 @@ fi
 logfile=$(mktemp)
 failures=0
 
-check() {  # check <description> <command...>
+check() {
     if "${@:2}"; then echo "ok   $1"; else echo "FAIL $1"; failures=$((failures + 1)); fi
 }
 running() { pgrep -f "$PWD/$app/Contents/MacOS/WhitePoint" > /dev/null; }

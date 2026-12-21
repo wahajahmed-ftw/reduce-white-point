@@ -1,4 +1,3 @@
-// Probe: which notification centre does each Reduce White Point change post on?
 import Foundation
 let ax = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW)
 let ma = dlopen("/System/Library/Frameworks/MediaAccessibility.framework/MediaAccessibility", RTLD_NOW)

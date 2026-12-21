@@ -8,7 +8,6 @@ private func scale(_ reduction: Double, gain: Double = 1) -> Float {
 }
 
 @Suite struct FormulaTests {
-    // Values from backboardd: scale = 0.05 + 0.95 * (1 - intensity).
     @Test(arguments: [(0.25, 0.7625), (0.5, 0.525), (0.8, 0.24), (1.0, 0.05)])
     func matchesAppleAtSliderPoints(intensity: Double, expected: Double) {
         #expect(abs(Double(scale(intensity)) - expected) < 1e-6)
@@ -24,7 +23,6 @@ private func scale(_ reduction: Double, gain: Double = 1) -> Float {
     }
 
     @Test func aDimmerFilterGainWinsOverReduceWhitePoint() {
-        // 25% intensity would give 0.7625, but the filter is already at 0.3: iOS keeps the dimmer one.
         #expect(abs(scale(0.25, gain: 0.3) - 0.3) < 1e-6)
     }
 

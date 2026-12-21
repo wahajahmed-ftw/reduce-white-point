@@ -1,15 +1,10 @@
-/// The `whitepoint` command line, parsed.
 public enum Command: Equatable, Sendable {
     case status
     case on
     case off
     case toggle
-    /// Intensity as a fraction, 0.25...1.0.
     case set(Double)
-    /// Re-send the current setting to WindowServer (what the menu bar app does after display changes).
     case apply
-    /// Put the screen back to stock macOS without changing the setting (for when the app isn't running:
-    /// a running app applies the setting again).
     case reset
     case help
 
@@ -47,7 +42,6 @@ public enum Command: Equatable, Sendable {
                 throw ParseError(description: "'set' needs one percentage, e.g. whitepoint set 80")
             }
             let digits = text.hasSuffix("%") ? String(text.dropLast()) : text
-            // Plain decimals only: Double() would also take "0x50", "1e2", "nan" and "inf".
             guard !digits.contains(where: \.isLetter), let percent = Double(digits) else {
                 throw ParseError(description: "'\(text)' is not a number")
             }

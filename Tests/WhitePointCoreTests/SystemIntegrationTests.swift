@@ -2,14 +2,11 @@ import Foundation
 import Testing
 @testable import WhitePointCore
 
-/// These talk to the real WindowServer and notification system, so they briefly change the screen.
-/// They run only with WHITEPOINT_INTEGRATION=1 and put the original settings back afterwards.
 private let enabled = ProcessInfo.processInfo.environment["WHITEPOINT_INTEGRATION"] == "1"
 
 @MainActor
 @Suite(.serialized, .enabled(if: enabled, "set WHITEPOINT_INTEGRATION=1 to run against the real system"))
 struct SystemIntegrationTests {
-    /// Runs `body`, then restores the setting and the screen to what they were.
     private func preservingSettings(_ body: () throws -> Void) rethrows {
         let wasEnabled = WhitePoint.isEnabled
         let oldIntensity = WhitePoint.intensity
@@ -33,7 +30,7 @@ struct SystemIntegrationTests {
         try preservingSettings {
             WhitePoint.intensity = 0.5
             #expect(abs(WhitePoint.intensity - 0.5) < 1e-9)
-            WhitePoint.intensity = 0.1  // below the slider: reads as 25%, like iOS
+            WhitePoint.intensity = 0.1
             #expect(abs(WhitePoint.intensity - 0.25) < 1e-9)
             WhitePoint.isEnabled = true
             #expect(WhitePoint.isEnabled)
@@ -49,7 +46,6 @@ struct SystemIntegrationTests {
             let on = WhitePoint.currentAdjustment()
             WhitePoint.isEnabled = false
             let off = WhitePoint.currentAdjustment()
-            // Skip the exact numbers if the user has Color Filters or Invert Colors on.
             if off.matrix == [1, 0, 0, 0, 1, 0, 0, 0, 1] {
                 #expect(abs(on.scale - 0.24) < 1e-6)
                 #expect(off.scale == 1)
@@ -79,7 +75,6 @@ struct SystemIntegrationTests {
         }
     }
 
-    /// universalaccessd answers this notification by resetting the scale, which would flash the screen.
     @Test func ourChangesDoNotWakeUniversalaccessd() async throws {
         let (wasEnabled, oldIntensity) = (WhitePoint.isEnabled, WhitePoint.intensity)
         defer { (WhitePoint.isEnabled, WhitePoint.intensity) = (wasEnabled, oldIntensity); _ = try? WhitePoint.apply() }
@@ -110,16 +105,13 @@ struct SystemIntegrationTests {
     }
 }
 
-/// `swift build` puts the CLI here; the path is worked out from this file's location in the package.
 private var productsDirectory: URL {
     URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().appendingPathComponent(".build/debug")
 }
 
-/// Darwin notifications arrive on the main queue, so give it time to run.
 private func waitForNotifications() async { try? await Task.sleep(for: .milliseconds(500)) }
 
-/// Calls back for each Darwin notification with one name.
 private final class DarwinObserver {
     private let callback: () -> Void
 

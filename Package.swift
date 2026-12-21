@@ -9,7 +9,6 @@ let package = Package(
         .executable(name: "whitepoint", targets: ["whitepoint"]),
     ],
     targets: [
-        // C shims for Apple's private accessibility and WindowServer functions, resolved with dlsym.
         .target(name: "CPrivateAPI"),
         .target(name: "WhitePointCore", dependencies: ["CPrivateAPI"]),
         .executableTarget(name: "WhitePointApp", dependencies: ["WhitePointCore"]),

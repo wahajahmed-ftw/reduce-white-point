@@ -1,4 +1,3 @@
-// Read-only probe: prints Apple's hidden Reduce White Point state on macOS.
 #include <dlfcn.h>
 #include <stdio.h>
 #include <stdbool.h>

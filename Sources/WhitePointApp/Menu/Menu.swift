@@ -2,7 +2,6 @@ import AppKit
 import ServiceManagement
 import WhitePointCore
 
-/// The menu bar icon and its menu: an on/off switch and an intensity slider, like iOS Settings.
 @MainActor
 final class Menu: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -39,7 +38,6 @@ final class Menu: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    /// Re-reads the setting, which the CLI may have changed.
     func refresh() {
         let on = WhitePoint.isEnabled
         toggleItem.state = on ? .on : .off
@@ -56,7 +54,6 @@ final class Menu: NSObject, NSMenuDelegate {
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
 
-    // Changing the setting posts a notification; Keeper applies it and calls refresh().
     @objc func toggle() { WhitePoint.isEnabled.toggle() }
 
     @objc private func sliderMoved() { WhitePoint.intensity = slider.doubleValue / 100 }

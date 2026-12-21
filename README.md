@@ -201,7 +201,7 @@ one linear multiplier in the compositor, which is what iOS does.
 swift build                                     # debug build
 swift test                                      # unit tests
 WHITEPOINT_INTEGRATION=1 swift test             # also test against the real WindowServer (briefly changes the screen)
-scripts/build-app.sh && scripts/smoke-test.sh   # build the .app, launch it and check it through its log
+scripts/build-app.sh && scripts/smoke-test.sh   # build the .app, launch it and check it through its log (quit WhitePoint first)
 log stream --predicate 'subsystem == "dev.wahajahmed.WhitePoint"'   # watch the app apply changes
 ```
 

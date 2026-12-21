@@ -4,11 +4,6 @@ import WhitePointCore
 
 private let log = Logger(subsystem: "dev.wahajahmed.WhitePoint", category: "keeper")
 
-/// Keeps the screen in step with the setting.
-///
-/// WindowServer forgets the scale whenever universalaccessd re-sends Color Filters (it never sends a scale),
-/// and display or wake events can do the same. Keeper re-applies after each of those, plus a slow
-/// safety-net timer for changes no notification announces.
 @MainActor
 final class Keeper {
     var onChange: (() -> Void)?
@@ -16,8 +11,6 @@ final class Keeper {
     private var timer: Timer?
     private var mayBeDimmed = true
 
-    /// Invert Colors and grayscale change Apple's formula, and universalaccessd re-sends its matrix after them.
-    /// Which centre they are posted on was not confirmed, so both are watched.
     private static let accessibilityNotifications = [
         "com.apple.universalaccess.screenPolarityDidChange",
         "com.apple.universalaccess.screenGrayscaleDidChange",
@@ -45,7 +38,6 @@ final class Keeper {
                 (workspace, NSWorkspace.sessionDidBecomeActiveNotification),
             ]
         for (center, name) in events {
-            // The app lives until it quits, so these observers are never removed.
             _ = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.scheduleApply() }
             }
@@ -56,9 +48,8 @@ final class Keeper {
         applyNow()
     }
 
-    /// Restores the stock screen. Called on quit so nothing stays dimmed without the app to look after it.
     func stop() {
-        guard let timer else { return }  // never started, e.g. a second copy quitting at launch
+        guard let timer else { return }
         timer.invalidate()
         pending.forEach { $0.cancel() }
         do {
@@ -69,8 +60,6 @@ final class Keeper {
         }
     }
 
-    /// Applies now and again shortly after, so the last one lands after universalaccessd's own update
-    /// for the same event (measured at 0.22–0.3 s after a Color Filters notification).
     func scheduleApply() {
         applyNow()
         pending.forEach { $0.cancel() }

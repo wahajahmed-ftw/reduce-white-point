@@ -1,5 +1,3 @@
-// Probe: send WindowServer an accessibility matrix + scale (the Mac path for Reduce White Point).
-// usage: apply_scale <scale>   (identity matrix; scale 1.0 = off)
 #include <dlfcn.h>
 #include <stdio.h>
 #include <stdlib.h>

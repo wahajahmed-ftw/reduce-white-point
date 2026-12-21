@@ -5,11 +5,9 @@
 #include <dlfcn.h>
 #include <stdint.h>
 
-// MediaAccessibility's filter object. MADisplayFilterGetMatrix returns nine doubles by value.
 typedef CFTypeRef MADisplayFilterRef;
 typedef struct { double m[9]; } MAMatrix3;
 
-// Display-filter category that holds Color Filters on macOS (universalaccessd checks this one).
 static const int64_t kColorFiltersCategory = 1;
 
 static struct {
@@ -55,7 +53,6 @@ static void load(void *unused) {
     api.setAdjustments = dlsym(sl, "SLSSetAccessibilityAdjustments");
     api.matrixKey = dlsym(sl, "kSLSAccessibilityAdjustmentMatrix");
     api.scaleKey = dlsym(sl, "kSLSAccessibilityAdjustmentScale");
-    // Optional: only refine the invert/grayscale check, so a missing one doesn't disable the app.
     api.usesInvertedPolarity = dlsym(cg, "CGDisplayUsesInvertedPolarity");
     api.usesForceToGray = dlsym(cg, "CGDisplayUsesForceToGray");
 
@@ -85,7 +82,6 @@ bool wp_grayscale_enabled(void) {
 wp_filter wp_current_filter(void) {
     wp_filter out = {{1, 0, 0, 0, 1, 0, 0, 0, 1}, 1.0};
     if (!ready()) return out;
-    // Same choice universalaccessd makes before it calls SLSSetAccessibilityAdjustments.
     MADisplayFilterRef filter = api.categoryEnabled(kColorFiltersCategory)
                                     ? api.copySystemFilter(false, true, false)
                                     : api.createIdentity();

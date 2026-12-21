@@ -5,5 +5,4 @@ build/
 xcuserdata/
 .DS_Store
 
-# Decompiled Apple code: kept locally for reference, not redistributed. Links in research/FINDINGS.md.
 research/ios-decompiled/
