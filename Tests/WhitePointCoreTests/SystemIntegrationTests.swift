@@ -26,8 +26,8 @@ struct SystemIntegrationTests {
         ])
     }
 
-    @Test func settingRoundTrips() throws {
-        try preservingSettings {
+    @Test func settingRoundTrips() {
+        preservingSettings {
             WhitePoint.intensity = 0.5
             #expect(abs(WhitePoint.intensity - 0.5) < 1e-9)
             WhitePoint.intensity = 0.1
@@ -39,8 +39,8 @@ struct SystemIntegrationTests {
         }
     }
 
-    @Test func currentAdjustmentFollowsTheSetting() throws {
-        try preservingSettings {
+    @Test func currentAdjustmentFollowsTheSetting() {
+        preservingSettings {
             WhitePoint.intensity = 0.8
             WhitePoint.isEnabled = true
             let on = WhitePoint.currentAdjustment()
@@ -82,7 +82,7 @@ struct SystemIntegrationTests {
             let observer = DarwinObserver("com.apple.mediaaccessibility.displayFilterSettingsChanged") { posted() }
             WhitePoint.isEnabled = !wasEnabled
             WhitePoint.intensity = oldIntensity > 0.5 ? 0.4 : 0.6
-            try? WhitePoint.apply()
+            _ = try? WhitePoint.apply()
             await waitForNotifications()
             withExtendedLifetime(observer) {}
         }
