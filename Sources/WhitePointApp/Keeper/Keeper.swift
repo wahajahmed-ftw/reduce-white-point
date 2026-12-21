@@ -4,7 +4,7 @@ import WhitePointCore
 
 private let log = Logger(subsystem: "dev.wahajahmed.WhitePoint", category: "keeper")
 
-/// Keeps the screen in step with Apple's preference.
+/// Keeps the screen in step with the setting.
 ///
 /// WindowServer forgets the scale whenever universalaccessd re-sends Color Filters (it never sends a scale),
 /// and display or wake events can do the same. Keeper re-applies after each of those, plus a slow
@@ -14,10 +14,16 @@ final class Keeper {
     var onChange: (() -> Void)?
     private var pending: [DispatchWorkItem] = []
     private var timer: Timer?
-    private var observers: [NSObjectProtocol] = []
+
+    /// Invert Colors and grayscale change Apple's formula, and universalaccessd re-sends its matrix after them.
+    /// Which centre they are posted on was not confirmed, so both are watched.
+    private static let accessibilityNotifications = [
+        "com.apple.universalaccess.screenPolarityDidChange",
+        "com.apple.universalaccess.screenGrayscaleDidChange",
+    ]
 
     func start() {
-        for name in WhitePoint.changeNotifications {
+        for name in WhitePoint.changeNotifications + Self.accessibilityNotifications {
             CFNotificationCenterAddObserver(
                 CFNotificationCenterGetDarwinNotifyCenter(),
                 Unmanaged.passUnretained(self).toOpaque(),
@@ -29,18 +35,19 @@ final class Keeper {
                 name as CFString, nil, .deliverImmediately
             )
         }
-        let center = NotificationCenter.default
         let workspace = NSWorkspace.shared.notificationCenter
-        let events: [(NotificationCenter, Notification.Name)] = [
-            (center, NSApplication.didChangeScreenParametersNotification),
-            (workspace, NSWorkspace.didWakeNotification),
-            (workspace, NSWorkspace.screensDidWakeNotification),
-            (workspace, NSWorkspace.sessionDidBecomeActiveNotification),
-        ]
+        let events: [(NotificationCenter, Notification.Name)] =
+            Self.accessibilityNotifications.map { (DistributedNotificationCenter.default(), Notification.Name($0)) } + [
+                (NotificationCenter.default, NSApplication.didChangeScreenParametersNotification),
+                (workspace, NSWorkspace.didWakeNotification),
+                (workspace, NSWorkspace.screensDidWakeNotification),
+                (workspace, NSWorkspace.sessionDidBecomeActiveNotification),
+            ]
         for (center, name) in events {
-            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            // The app lives until it quits, so these observers are never removed.
+            _ = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.scheduleApply() }
-            })
+            }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -52,11 +59,6 @@ final class Keeper {
 
     /// Restores the stock screen. Called on quit so nothing stays dimmed without the app to look after it.
     func stop() {
-        CFNotificationCenterRemoveEveryObserver(
-            CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque())
-        observers.forEach { NotificationCenter.default.removeObserver($0) }
-        observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
-        observers.removeAll()
         timer?.invalidate()
         pending.forEach { $0.cancel() }
         do {
