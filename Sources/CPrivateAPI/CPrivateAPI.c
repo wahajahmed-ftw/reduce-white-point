@@ -13,13 +13,9 @@ typedef struct { double m[9]; } MAMatrix3;
 static const int64_t kColorFiltersCategory = 1;
 
 static struct {
-    bool (*rwpEnabled)(void);
-    void (*setRWPEnabled)(bool);
     bool (*invertEnabled)(void);
     bool (*grayscaleEnabled)(void);
 
-    double (*getIntensity)(void);
-    void (*setIntensity)(double);
     CFStringRef *filterNotification;
     bool (*categoryEnabled)(int64_t);
     MADisplayFilterRef (*copySystemFilter)(bool, bool, bool);
@@ -43,13 +39,9 @@ static void load(void *unused) {
     void *sl = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW);
     void *cg = dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW);
 
-    api.rwpEnabled = dlsym(ax, "_AXSReduceWhitePointEnabled");
-    api.setRWPEnabled = dlsym(ax, "_AXSSetReduceWhitePointEnabled");
     api.invertEnabled = dlsym(ax, "_AXSInvertColorsEnabled");
     api.grayscaleEnabled = dlsym(ax, "_AXSGrayscaleEnabled");
 
-    api.getIntensity = dlsym(ma, "MADisplayFilterPrefGetReduceWhitePointIntensity");
-    api.setIntensity = dlsym(ma, "MADisplayFilterPrefSetReduceWhitePointIntensity");
     api.filterNotification = dlsym(ma, "kMADisplayFilterSettingsChangedNotification");
     api.categoryEnabled = dlsym(ma, "MADisplayFilterPrefGetCategoryEnabled");
     api.copySystemFilter = dlsym(ma, "MADisplayFilterCopySystemFilter");
@@ -63,8 +55,7 @@ static void load(void *unused) {
     api.usesInvertedPolarity = dlsym(cg, "CGDisplayUsesInvertedPolarity");
     api.usesForceToGray = dlsym(cg, "CGDisplayUsesForceToGray");
 
-    api.ok = api.rwpEnabled && api.setRWPEnabled && api.invertEnabled &&
-             api.grayscaleEnabled && api.getIntensity && api.setIntensity && api.filterNotification &&
+    api.ok = api.invertEnabled && api.grayscaleEnabled && api.filterNotification &&
              api.categoryEnabled && api.copySystemFilter && api.createIdentity && api.getMatrix &&
              api.getGain && api.setAdjustments && api.matrixKey && api.scaleKey &&
              api.usesInvertedPolarity && api.usesForceToGray;
@@ -77,18 +68,6 @@ static bool ready(void) {
 }
 
 bool wp_available(void) { return ready(); }
-
-bool wp_rwp_enabled(void) { return ready() && api.rwpEnabled(); }
-
-void wp_set_rwp_enabled(bool enabled) {
-    if (ready()) api.setRWPEnabled(enabled);
-}
-
-double wp_rwp_intensity(void) { return ready() ? api.getIntensity() : 0.8; }
-
-void wp_set_rwp_intensity(double intensity) {
-    if (ready()) api.setIntensity(intensity);
-}
 
 const char *wp_filter_notification(void) {
     if (!ready() || !*api.filterNotification) return "";

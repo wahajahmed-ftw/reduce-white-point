@@ -2,14 +2,14 @@ import Foundation
 import Testing
 @testable import WhitePointCore
 
-/// These talk to the real macOS preference and WindowServer, so they briefly change the screen.
+/// These talk to the real WindowServer and notification system, so they briefly change the screen.
 /// They run only with WHITEPOINT_INTEGRATION=1 and put the original settings back afterwards.
 private let enabled = ProcessInfo.processInfo.environment["WHITEPOINT_INTEGRATION"] == "1"
 
 @MainActor
 @Suite(.serialized, .enabled(if: enabled, "set WHITEPOINT_INTEGRATION=1 to run against the real system"))
 struct SystemIntegrationTests {
-    /// Runs `body`, then restores Apple's preference and the screen to what they were.
+    /// Runs `body`, then restores the setting and the screen to what they were.
     private func preservingSettings(_ body: () throws -> Void) rethrows {
         let wasEnabled = WhitePoint.isEnabled
         let oldIntensity = WhitePoint.intensity
@@ -23,10 +23,13 @@ struct SystemIntegrationTests {
 
     @Test func privateFunctionsExistOnThisMacOS() {
         #expect(WhitePoint.isAvailable)
-        #expect(WhitePoint.changeNotification == "com.apple.mediaaccessibility.displayFilterSettingsChanged")
+        #expect(WhitePoint.changeNotifications == [
+            "dev.wahajahmed.WhitePoint.settingsChanged",
+            "com.apple.mediaaccessibility.displayFilterSettingsChanged",
+        ])
     }
 
-    @Test func preferenceRoundTripsThroughApplesStore() throws {
+    @Test func settingRoundTrips() throws {
         try preservingSettings {
             WhitePoint.intensity = 0.5
             #expect(abs(WhitePoint.intensity - 0.5) < 1e-9)
@@ -67,7 +70,7 @@ struct SystemIntegrationTests {
         let wasEnabled = WhitePoint.isEnabled
         defer { WhitePoint.isEnabled = wasEnabled; _ = try? WhitePoint.apply() }
         await confirmation(expectedCount: 1...) { posted in
-            let observer = DarwinObserver(WhitePoint.changeNotification) { posted() }
+            let observer = DarwinObserver(WhitePoint.settingsChangedNotification) { posted() }
             WhitePoint.isEnabled = !wasEnabled
             await waitForNotifications()
             withExtendedLifetime(observer) {}
@@ -78,8 +81,22 @@ struct SystemIntegrationTests {
         let oldIntensity = WhitePoint.intensity
         defer { WhitePoint.intensity = oldIntensity }
         await confirmation(expectedCount: 1...) { posted in
-            let observer = DarwinObserver(WhitePoint.changeNotification) { posted() }
+            let observer = DarwinObserver(WhitePoint.settingsChangedNotification) { posted() }
             WhitePoint.intensity = oldIntensity > 0.5 ? 0.4 : 0.6
+            await waitForNotifications()
+            withExtendedLifetime(observer) {}
+        }
+    }
+
+    /// universalaccessd answers this notification by resetting the scale, which would flash the screen.
+    @Test func ourChangesDoNotWakeUniversalaccessd() async throws {
+        let (wasEnabled, oldIntensity) = (WhitePoint.isEnabled, WhitePoint.intensity)
+        defer { (WhitePoint.isEnabled, WhitePoint.intensity) = (wasEnabled, oldIntensity); _ = try? WhitePoint.apply() }
+        await confirmation(expectedCount: 0) { posted in
+            let observer = DarwinObserver("com.apple.mediaaccessibility.displayFilterSettingsChanged") { posted() }
+            WhitePoint.isEnabled = !wasEnabled
+            WhitePoint.intensity = oldIntensity > 0.5 ? 0.4 : 0.6
+            try? WhitePoint.apply()
             await waitForNotifications()
             withExtendedLifetime(observer) {}
         }

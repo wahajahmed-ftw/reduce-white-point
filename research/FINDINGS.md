@@ -74,15 +74,22 @@ Observed in the macOS 27.2.1 shared cache:
 
 The app does on macOS what backboardd does on iOS, through the same CoreAnimation stage:
 
-1. It reads and writes Apple's own preferences, so the on/off state and intensity live exactly where iOS
-   keeps them.
-2. It computes `scale` with Apple's formula, including the gain rule, the 0.05 floor and the
-   invert-colours branch.
-3. It sends `{matrix: current colour-filter matrix, scale}` to WindowServer. Sending the current matrix
+1. It computes `scale` with Apple's formula, including the gain rule, the 0.05 floor and the
+   invert-colours branch (`Sources/WhitePointCore/Formula`).
+2. It sends `{matrix: current colour-filter matrix, scale}` to WindowServer. Sending the current matrix
    keeps the user's Color Filters intact. Sending scale 1.0 is exactly what macOS itself sends, so "off"
    restores the stock state.
-4. `universalaccessd` re-sends its matrix without a scale whenever Color Filters change, which resets the
-   scale to 1. The app re-applies after those notifications and after display or wake events.
+3. It stores on/off and intensity (0.25–1.0, default 0.8, same as Apple) in its own defaults domain,
+   **not** in Apple's MediaAccessibility preference. This was a deliberate change after measuring:
+   - Every MediaAccessibility preference write posts `com.apple.mediaaccessibility.displayFilterSettingsChanged`.
+     (libAccessibility's own `kAXSReduceWhitePointEnabledNotification` is posted only inside the writing process.)
+   - `universalaccessd` answers that notification by re-sending its matrix **without a scale**
+     (`libUADaemon` sends in every branch, identity included). Its log shows the update running
+     0.22–0.3 s after the notification.
+   - So storing the setting in Apple's preference would flash the screen to full brightness on every
+     toggle or slider move. With its own store, normal use never wakes universalaccessd.
+4. It still re-applies 0.35, 0.7 and 1.5 s after a Color Filters notification, a display change, wake or
+   a session switch, plus every 30 s while on, because universalaccessd resets the scale at those times.
 
 ## 4. What is still unverified
 

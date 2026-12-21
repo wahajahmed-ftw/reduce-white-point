@@ -1,7 +1,12 @@
 import CPrivateAPI
+import Foundation
+import notify
 
-/// Reads and writes Apple's own Reduce White Point preference and pushes the result to WindowServer,
-/// the way backboardd does on iOS.
+/// Holds the Reduce White Point setting and pushes it to WindowServer the way backboardd does on iOS.
+///
+/// The setting lives in WhitePoint's own defaults, not in Apple's MediaAccessibility preference.
+/// Writing Apple's preference makes universalaccessd re-send Color Filters without a scale about
+/// 0.25 s later, which would flash the screen back to full brightness on every change.
 public enum WhitePoint {
     public struct Unavailable: Error, CustomStringConvertible {
         public init() {}
@@ -17,24 +22,33 @@ public enum WhitePoint {
 
     public static var isAvailable: Bool { wp_available() }
 
-    /// Apple's on/off switch (MediaAccessibility display-filter category 3, type 0x80).
+    /// Shared by the menu bar app and the `whitepoint` CLI (it is the app's bundle identifier).
+    nonisolated(unsafe) static let defaults = UserDefaults(suiteName: "dev.wahajahmed.WhitePoint")!  // UserDefaults is thread-safe
+    static let settingsChangedNotification = "dev.wahajahmed.WhitePoint.settingsChanged"
+
     public static var isEnabled: Bool {
-        get { wp_rwp_enabled() }
-        set { wp_set_rwp_enabled(newValue) }
+        get { defaults.bool(forKey: "enabled") }
+        set { defaults.set(newValue, forKey: "enabled"); settingsChanged() }
     }
 
-    /// Apple's intensity, 0.25...1.0. Values outside the range are clamped, as the iOS slider does.
+    /// 0.25...1.0 like the iOS slider, default 0.8. Values outside the range are clamped.
     public static var intensity: Double {
-        get { wp_rwp_intensity() }
-        set { wp_set_rwp_intensity(newValue.clamped(to: Formula.intensityRange)) }
+        get { (defaults.object(forKey: "intensity") as? Double ?? Formula.defaultIntensity).clamped(to: Formula.intensityRange) }
+        set { defaults.set(newValue.clamped(to: Formula.intensityRange), forKey: "intensity"); settingsChanged() }
     }
 
-    /// Darwin notification meaning "apply again": it fires when Reduce White Point is switched or its
-    /// intensity changes (from any process), and when Color Filters change, after which universalaccessd
-    /// re-sends its matrix without a scale.
-    public static var changeNotification: String { String(cString: wp_filter_notification()) }
+    /// Darwin notifications meaning "apply again": WhitePoint's setting changed (in any process), or
+    /// Color Filters changed, after which universalaccessd re-sends its matrix without a scale.
+    public static var changeNotifications: [String] {
+        [settingsChangedNotification, String(cString: wp_filter_notification())]
+    }
 
-    /// What the screen should show right now, from Apple's preferences.
+    private static func settingsChanged() {
+        defaults.synchronize()  // other processes read it as soon as the notification lands
+        notify_post(settingsChangedNotification)
+    }
+
+    /// What the screen should show right now.
     public static func currentAdjustment() -> Formula.Adjustment {
         let filter = wp_current_filter()
         return Formula.adjustment(

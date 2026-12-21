@@ -8,17 +8,11 @@
 /// True when every private symbol below was found on this macOS version.
 bool wp_available(void);
 
-// MARK: Apple's own Reduce White Point preference (libAccessibility + MediaAccessibility)
+// MARK: MediaAccessibility
 
-bool wp_rwp_enabled(void);
-void wp_set_rwp_enabled(bool enabled);
-/// 0.25...1.0, default 0.8 (the iOS Settings slider shows 25%...100%).
-double wp_rwp_intensity(void);
-void wp_set_rwp_intensity(double intensity);
-
-/// Darwin notification posted, across processes, when any display-filter preference changes:
-/// Reduce White Point on/off, its intensity, or Color Filters. (libAccessibility's own
-/// kAXSReduceWhitePointEnabledNotification is only posted inside the process that made the change.)
+/// Darwin notification posted, across processes, when any display-filter preference changes
+/// (Color Filters, or Apple's own Reduce White Point preference). universalaccessd answers it by
+/// re-sending its matrix without a scale, so WhitePoint must apply again afterwards.
 const char *wp_filter_notification(void);
 
 // MARK: State the iOS formula depends on
