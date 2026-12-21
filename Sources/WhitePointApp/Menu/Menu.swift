@@ -39,7 +39,7 @@ final class Menu: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    /// Re-reads Apple's preference, which the CLI, Voice Control or another Mac app may have changed.
+    /// Re-reads the setting, which the CLI may have changed.
     func refresh() {
         let on = WhitePoint.isEnabled
         toggleItem.state = on ? .on : .off
@@ -54,15 +54,10 @@ final class Menu: NSObject, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) { refresh() }
 
-    @objc func toggle() {
-        WhitePoint.isEnabled.toggle()
-        applyAndRefresh()
-    }
+    // Changing the setting posts a notification; Keeper applies it and calls refresh().
+    @objc func toggle() { WhitePoint.isEnabled.toggle() }
 
-    @objc private func sliderMoved() {
-        WhitePoint.intensity = slider.doubleValue / 100
-        applyAndRefresh()
-    }
+    @objc private func sliderMoved() { WhitePoint.intensity = slider.doubleValue / 100 }
 
     @objc private func toggleLogin() {
         do {
@@ -73,15 +68,6 @@ final class Menu: NSObject, NSMenuDelegate {
             }
         } catch {
             NSAlert(error: error).runModal()
-        }
-        refresh()
-    }
-
-    private func applyAndRefresh() {
-        do {
-            try WhitePoint.apply()
-        } catch {
-            NSLog("WhitePoint: %@", "\(error)")
         }
         refresh()
     }

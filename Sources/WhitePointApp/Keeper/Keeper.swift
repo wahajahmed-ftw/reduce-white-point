@@ -59,7 +59,8 @@ final class Keeper {
 
     /// Restores the stock screen. Called on quit so nothing stays dimmed without the app to look after it.
     func stop() {
-        timer?.invalidate()
+        guard let timer else { return }  // never started, e.g. a second copy quitting at launch
+        timer.invalidate()
         pending.forEach { $0.cancel() }
         do {
             try WhitePoint.restoreStock()

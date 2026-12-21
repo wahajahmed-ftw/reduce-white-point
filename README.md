@@ -57,18 +57,22 @@ The build is signed ad hoc. If macOS blocks the first launch, right-click the ap
   ln -s /Applications/WhitePoint.app/Contents/Helpers/whitepoint /usr/local/bin/whitepoint
   whitepoint on          # or: off, toggle, status
   whitepoint set 60      # intensity in percent
-  whitepoint reset       # screen back to normal, setting unchanged
+  whitepoint apply       # send the setting to the screen again
+  whitepoint reset       # screen back to normal, setting unchanged (when the app isn't running)
   ```
 
   The Shortcuts app can call it with a **Run Shell Script** action.
 
-Quitting the app puts the screen back to normal. If WindowServer ever drops the setting (for example when
-Color Filters change), the app re-applies it within a couple of seconds.
+Quitting the app (or `killall WhitePoint`) puts the screen back to normal. macOS resets the dimming when
+Color Filters, Invert Colors, displays or sleep change; the app re-applies it within 1.5 s of a change
+macOS announces, and at least every 30 s otherwise. If the app ever crashes while on, `whitepoint reset`
+or relaunching it fixes the screen.
 
 ## Check it yourself
 
 1. Open a white page and turn WhitePoint on at 100%. Whites should drop to a dim grey.
-2. Take a screenshot. It should look normal, because the dimming happens after screen capture, as on iOS.
+2. Take a screenshot. It should look normal if the dimming happens after capture, as on iOS (not yet
+   confirmed on the Mac).
 3. Press the brightness keys. They should still work on top of the reduced white point.
 
 ## Caveats
@@ -86,6 +90,7 @@ Color Filters change), the app re-applies it within a couple of seconds.
 swift build                              # debug build
 swift test                               # unit tests
 WHITEPOINT_INTEGRATION=1 swift test      # also run against the real WindowServer (briefly changes the screen)
+scripts/build-app.sh && scripts/smoke-test.sh   # launch the real app and check it through its log
 log stream --predicate 'subsystem == "dev.wahajahmed.WhitePoint"'   # watch the app apply changes
 ```
 

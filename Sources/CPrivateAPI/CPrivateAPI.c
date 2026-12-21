@@ -52,13 +52,13 @@ static void load(void *unused) {
     api.setAdjustments = dlsym(sl, "SLSSetAccessibilityAdjustments");
     api.matrixKey = dlsym(sl, "kSLSAccessibilityAdjustmentMatrix");
     api.scaleKey = dlsym(sl, "kSLSAccessibilityAdjustmentScale");
+    // Optional: only refine the invert/grayscale check, so a missing one doesn't disable the app.
     api.usesInvertedPolarity = dlsym(cg, "CGDisplayUsesInvertedPolarity");
     api.usesForceToGray = dlsym(cg, "CGDisplayUsesForceToGray");
 
     api.ok = api.invertEnabled && api.grayscaleEnabled && api.filterNotification &&
              api.categoryEnabled && api.copySystemFilter && api.createIdentity && api.getMatrix &&
-             api.getGain && api.setAdjustments && api.matrixKey && api.scaleKey &&
-             api.usesInvertedPolarity && api.usesForceToGray;
+             api.getGain && api.setAdjustments && api.matrixKey && api.scaleKey;
 }
 
 static bool ready(void) {
@@ -75,11 +75,11 @@ const char *wp_filter_notification(void) {
 }
 
 bool wp_invert_colors_enabled(void) {
-    return ready() && (api.invertEnabled() || api.usesInvertedPolarity());
+    return ready() && (api.invertEnabled() || (api.usesInvertedPolarity && api.usesInvertedPolarity()));
 }
 
 bool wp_grayscale_enabled(void) {
-    return ready() && (api.grayscaleEnabled() || api.usesForceToGray());
+    return ready() && (api.grayscaleEnabled() || (api.usesForceToGray && api.usesForceToGray()));
 }
 
 wp_filter wp_current_filter(void) {

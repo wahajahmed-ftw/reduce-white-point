@@ -33,7 +33,7 @@ struct SystemIntegrationTests {
         try preservingSettings {
             WhitePoint.intensity = 0.5
             #expect(abs(WhitePoint.intensity - 0.5) < 1e-9)
-            WhitePoint.intensity = 0.1  // below the slider: clamped like iOS
+            WhitePoint.intensity = 0.1  // below the slider: reads as 25%, like iOS
             #expect(abs(WhitePoint.intensity - 0.25) < 1e-9)
             WhitePoint.isEnabled = true
             #expect(WhitePoint.isEnabled)
@@ -42,7 +42,7 @@ struct SystemIntegrationTests {
         }
     }
 
-    @Test func currentAdjustmentFollowsThePreference() throws {
+    @Test func currentAdjustmentFollowsTheSetting() throws {
         try preservingSettings {
             WhitePoint.intensity = 0.8
             WhitePoint.isEnabled = true
@@ -66,22 +66,13 @@ struct SystemIntegrationTests {
         }
     }
 
-    @Test func switchingItOnTellsOtherProcesses() async throws {
-        let wasEnabled = WhitePoint.isEnabled
-        defer { WhitePoint.isEnabled = wasEnabled; _ = try? WhitePoint.apply() }
-        await confirmation(expectedCount: 1...) { posted in
+    @Test func changesAreAnnouncedToOtherProcesses() async throws {
+        let (wasEnabled, oldIntensity) = (WhitePoint.isEnabled, WhitePoint.intensity)
+        defer { (WhitePoint.isEnabled, WhitePoint.intensity) = (wasEnabled, oldIntensity); _ = try? WhitePoint.apply() }
+        await confirmation(expectedCount: 2) { posted in
             let observer = DarwinObserver(WhitePoint.settingsChangedNotification) { posted() }
             WhitePoint.isEnabled = !wasEnabled
             await waitForNotifications()
-            withExtendedLifetime(observer) {}
-        }
-    }
-
-    @Test func changingTheIntensityTellsOtherProcesses() async throws {
-        let oldIntensity = WhitePoint.intensity
-        defer { WhitePoint.intensity = oldIntensity }
-        await confirmation(expectedCount: 1...) { posted in
-            let observer = DarwinObserver(WhitePoint.settingsChangedNotification) { posted() }
             WhitePoint.intensity = oldIntensity > 0.5 ? 0.4 : 0.6
             await waitForNotifications()
             withExtendedLifetime(observer) {}

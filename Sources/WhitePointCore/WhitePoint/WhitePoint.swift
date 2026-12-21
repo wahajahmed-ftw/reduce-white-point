@@ -22,8 +22,12 @@ public enum WhitePoint {
 
     public static var isAvailable: Bool { wp_available() }
 
-    /// Shared by the menu bar app and the `whitepoint` CLI (it is the app's bundle identifier).
-    nonisolated(unsafe) static let defaults = UserDefaults(suiteName: "dev.wahajahmed.WhitePoint")!  // UserDefaults is thread-safe
+    /// The app's own domain, shared with the `whitepoint` CLI. Inside the app `UserDefaults(suiteName:)`
+    /// returns nil for its own bundle identifier, so the app uses `.standard`, which is the same plist.
+    nonisolated(unsafe) static let defaults: UserDefaults = {  // UserDefaults is thread-safe
+        let domain = "dev.wahajahmed.WhitePoint"
+        return Bundle.main.bundleIdentifier == domain ? .standard : UserDefaults(suiteName: domain)!
+    }()
     static let settingsChangedNotification = "dev.wahajahmed.WhitePoint.settingsChanged"
 
     public static var isEnabled: Bool {
@@ -31,10 +35,15 @@ public enum WhitePoint {
         set { defaults.set(newValue, forKey: "enabled"); settingsChanged() }
     }
 
-    /// 0.25...1.0 like the iOS slider, default 0.8. Values outside the range are clamped.
+    /// 0.25...1.0 like the iOS slider, default 0.8. Values outside the range read as the nearest end.
     public static var intensity: Double {
-        get { (defaults.object(forKey: "intensity") as? Double ?? Formula.defaultIntensity).clamped(to: Formula.intensityRange) }
-        set { defaults.set(newValue.clamped(to: Formula.intensityRange), forKey: "intensity"); settingsChanged() }
+        get {
+            let object = defaults.object(forKey: "intensity")  // a hand-edited plist may hold a string
+            let stored = object as? Double ?? (object as? String).flatMap(Double.init) ?? Formula.defaultIntensity
+            let range = Formula.intensityRange
+            return stored.isNaN ? Formula.defaultIntensity : min(max(stored, range.lowerBound), range.upperBound)
+        }
+        set { defaults.set(newValue, forKey: "intensity"); settingsChanged() }
     }
 
     /// Darwin notifications meaning "apply again": WhitePoint's setting changed (in any process), or
@@ -84,8 +93,4 @@ public enum WhitePoint {
         let code = adjustment.matrix.withUnsafeBufferPointer { wp_set_adjustments($0.baseAddress, adjustment.scale) }
         if code != 0 { throw WindowServerError(code: code) }
     }
-}
-
-extension Comparable {
-    func clamped(to range: ClosedRange<Self>) -> Self { min(max(self, range.lowerBound), range.upperBound) }
 }

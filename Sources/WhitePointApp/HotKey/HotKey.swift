@@ -21,10 +21,8 @@ final class HotKey {
         let id = EventHotKeyID(signature: OSType(0x5750_4E54), id: 1)  // 'WPNT'
         let registered = RegisterEventHotKey(
             UInt32(keyCode), UInt32(modifiers), id, GetApplicationEventTarget(), 0, &ref)
-        guard installed == noErr, registered == noErr else {
-            if let handler { RemoveEventHandler(handler) }
-            return nil
-        }
+        // A failed init still runs deinit, which removes whatever was installed.
+        guard installed == noErr, registered == noErr else { return nil }
     }
 
     deinit {
