@@ -6,6 +6,11 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 app=build/WhitePoint.app
 cli=$app/Contents/Helpers/whitepoint
+domain=dev.wahajahmed.WhitePoint
+if pgrep -x WhitePoint > /dev/null; then
+    echo "WhitePoint is already running. Quit it first, then run this again." >&2
+    exit 2
+fi
 logfile=$(mktemp)
 failures=0
 
@@ -17,7 +22,7 @@ logged() { grep -q "$1" "$logfile"; }
 not() { ! "$@"; }
 
 was_on=$($cli status | grep -q ": on" && echo on || echo off)
-was_intensity=$($cli status | sed -E 's/.*intensity ([0-9]+)%.*/\1/')
+was_intensity=$(defaults read $domain intensity 2> /dev/null || echo 0.8)
 
 /usr/bin/log stream --style compact --level info --predicate 'subsystem == "dev.wahajahmed.WhitePoint"' > "$logfile" &
 log_pid=$!
@@ -35,6 +40,15 @@ $cli set 50 > /dev/null
 sleep 1
 check "50% applies scale 0.525" logged "applied scale 0.525"
 
+$cli off > /dev/null
+sleep 2
+applied=$(grep -c "applied scale" "$logfile")
+notifyutil -p $domain.settingsChanged
+sleep 2
+check "while off it leaves the screen alone" test "$(grep -c "applied scale" "$logfile")" = "$applied"
+$cli on > /dev/null
+sleep 1
+
 open -g -n "$app"
 sleep 2
 check "a second copy quits by itself" test "$(pgrep -f "$PWD/$app/Contents/MacOS/WhitePoint" | wc -l | tr -d ' ')" = 1
@@ -46,7 +60,7 @@ check "SIGTERM quits the app" not running
 check "quitting restores the stock screen" logged "restored stock screen"
 
 kill $log_pid
-$cli set "$was_intensity" > /dev/null && $cli "$was_on" > /dev/null
+defaults write $domain intensity -float "$was_intensity" && $cli "$was_on" > /dev/null
 rm -f "$logfile"
 echo "$failures failure(s)"
 exit $((failures > 0))

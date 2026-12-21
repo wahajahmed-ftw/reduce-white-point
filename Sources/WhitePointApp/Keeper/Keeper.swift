@@ -14,6 +14,7 @@ final class Keeper {
     var onChange: (() -> Void)?
     private var pending: [DispatchWorkItem] = []
     private var timer: Timer?
+    private var mayBeDimmed = true
 
     /// Invert Colors and grayscale change Apple's formula, and universalaccessd re-sends its matrix after them.
     /// Which centre they are posted on was not confirmed, so both are watched.
@@ -50,9 +51,7 @@ final class Keeper {
             }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                if WhitePoint.isEnabled { self?.applyNow() }
-            }
+            MainActor.assumeIsolated { self?.applyNow() }
         }
         applyNow()
     }
@@ -83,12 +82,15 @@ final class Keeper {
     }
 
     private func applyNow() {
+        defer { onChange?() }
+        let enabled = WhitePoint.isEnabled
+        guard enabled || mayBeDimmed else { return }
         do {
             let adjustment = try WhitePoint.apply()
+            mayBeDimmed = enabled
             log.info("applied scale \(adjustment.scale, privacy: .public)")
         } catch {
             log.error("\(String(describing: error), privacy: .public)")
         }
-        onChange?()
     }
 }

@@ -16,7 +16,7 @@ static struct {
     bool (*invertEnabled)(void);
     bool (*grayscaleEnabled)(void);
 
-    CFStringRef *filterNotification;
+    char filterNotification[128];
     bool (*categoryEnabled)(int64_t);
     MADisplayFilterRef (*copySystemFilter)(bool, bool, bool);
     MADisplayFilterRef (*createIdentity)(void);
@@ -42,7 +42,10 @@ static void load(void *unused) {
     api.invertEnabled = dlsym(ax, "_AXSInvertColorsEnabled");
     api.grayscaleEnabled = dlsym(ax, "_AXSGrayscaleEnabled");
 
-    api.filterNotification = dlsym(ma, "kMADisplayFilterSettingsChangedNotification");
+    CFStringRef *filterNotification = dlsym(ma, "kMADisplayFilterSettingsChangedNotification");
+    bool named = filterNotification && *filterNotification &&
+                 CFStringGetCString(*filterNotification, api.filterNotification,
+                                    sizeof api.filterNotification, kCFStringEncodingUTF8);
     api.categoryEnabled = dlsym(ma, "MADisplayFilterPrefGetCategoryEnabled");
     api.copySystemFilter = dlsym(ma, "MADisplayFilterCopySystemFilter");
     api.createIdentity = dlsym(ma, "MADisplayFilterCreateIdentity");
@@ -56,7 +59,7 @@ static void load(void *unused) {
     api.usesInvertedPolarity = dlsym(cg, "CGDisplayUsesInvertedPolarity");
     api.usesForceToGray = dlsym(cg, "CGDisplayUsesForceToGray");
 
-    api.ok = api.invertEnabled && api.grayscaleEnabled && api.filterNotification &&
+    api.ok = api.invertEnabled && api.grayscaleEnabled && named &&
              api.categoryEnabled && api.copySystemFilter && api.createIdentity && api.getMatrix &&
              api.getGain && api.setAdjustments && api.matrixKey && api.scaleKey;
 }
@@ -69,10 +72,7 @@ static bool ready(void) {
 
 bool wp_available(void) { return ready(); }
 
-const char *wp_filter_notification(void) {
-    if (!ready() || !*api.filterNotification) return "";
-    return CFStringGetCStringPtr(*api.filterNotification, kCFStringEncodingUTF8) ?: "";
-}
+const char *wp_filter_notification(void) { return ready() ? api.filterNotification : ""; }
 
 bool wp_invert_colors_enabled(void) {
     return ready() && (api.invertEnabled() || (api.usesInvertedPolarity && api.usesInvertedPolarity()));

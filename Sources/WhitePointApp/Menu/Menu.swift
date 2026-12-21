@@ -47,12 +47,14 @@ final class Menu: NSObject, NSMenuDelegate {
         slider.isEnabled = on
         percentLabel.stringValue = "\(Int(slider.doubleValue.rounded()))%"
         percentLabel.textColor = on ? .labelColor : .disabledControlTextColor
-        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         let symbol = on ? "sun.min.fill" : "sun.min"
         statusItem.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Reduce White Point")
     }
 
-    func menuWillOpen(_ menu: NSMenu) { refresh() }
+    func menuWillOpen(_ menu: NSMenu) {
+        refresh()
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
 
     // Changing the setting posts a notification; Keeper applies it and calls refresh().
     @objc func toggle() { WhitePoint.isEnabled.toggle() }
@@ -67,9 +69,9 @@ final class Menu: NSObject, NSMenuDelegate {
                 try SMAppService.mainApp.register()
             }
         } catch {
+            NSApp.activate(ignoringOtherApps: true)
             NSAlert(error: error).runModal()
         }
-        refresh()
     }
 
     private func sliderRow() -> NSView {

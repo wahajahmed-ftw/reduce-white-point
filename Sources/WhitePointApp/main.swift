@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let alert = NSAlert()
             alert.messageText = "WhitePoint can't run on this version of macOS"
             alert.informativeText = WhitePoint.Unavailable().description
+            NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
             NSApp.terminate(nil)
             return
