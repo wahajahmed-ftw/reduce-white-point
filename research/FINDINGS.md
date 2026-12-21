@@ -93,9 +93,8 @@ The app does on macOS what backboardd does on iOS, through the same CoreAnimatio
 
 ## 4. What is still unverified
 
-- **Pixels on the panel.** This session had no Screen Recording permission and nobody was in front of
-  the screen. The call is accepted (returns 0) and the code path was read end to end, but the visual
-  result needs a human look. See the README's "Check it yourself" section.
+- **Screenshots.** Expected to stay undimmed, since on iOS the stage sits after capture; not checked on the Mac.
+  (The on-screen dimming itself was confirmed by eye on 22 Dec 2026.)
 - **Invert Colors on Mac.** Mac inversion uses `CGDisplaySetInvertedPolarity`. The iOS invert branch
   assumes inversion happens after the matrix, and the ordering on Mac was not confirmed.
 - **HDR/EDR.** iOS limits HDR when RWP is on. How macOS's CA stage treats EDR headroom under a scale < 1
