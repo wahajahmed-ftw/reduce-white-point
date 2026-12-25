@@ -4,7 +4,7 @@
 
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+![License: MITNC-1.1](https://img.shields.io/badge/license-MITNC--1.1-blue)
 
 On iPhone and iPad, **Settings → Accessibility → Display & Text Size → Reduce White Point** lowers the
 intensity of bright colours without touching the brightness slider. It is one of the most comfortable
@@ -245,7 +245,7 @@ Decompiled Apple code is not included in this repository; the notes link to publ
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT + No Capture License (MITNC-1.1)](LICENSE). You can use, change, share and sell it, unless you are an AI company that the license excludes for how it restricts its models. That exception makes it source-available, not open source.
 
 WhitePoint is an independent project and is not affiliated with or endorsed by Apple. iPhone, iPad
 and macOS are trademarks of Apple Inc.
